@@ -1,0 +1,9 @@
+build-desktop/
+build-ps4/
+homebrew.elf
+*.pkg
+sce_sys/
+.store-data/
+shot-*.png
+homebrew.elf.sig
+remote.md5

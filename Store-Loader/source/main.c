@@ -130,6 +130,9 @@ int MD5_hash_compare(const char* file1, const char* file2)
 		MD5_Update(&mdContext2, data2, bytes2);
 	MD5_Final(c2, &mdContext2);
 
+	fclose(f1);
+	fclose(f2);
+
 	for (i = 0; i < 16; i++)
 	{
 		if (c[i] != c2[i])
@@ -137,9 +140,6 @@ int MD5_hash_compare(const char* file1, const char* file2)
 			return DIFFERENT_HASH;
 		}
 	}
-
-	fclose(f1);
-	fclose(f2);
 
 	return SAME_HASH;
 }
@@ -158,7 +158,26 @@ bool if_exists(const char* path)
 	return true;
 }
 
+// The pkg ships a Store build of its own (the rooted loader sees app0 through the sandbox path).
+#define PKG_ELF "/mnt/sandbox/NPXS39041_000/app0/homebrew.elf"
 
+// Offline mode, for any step that needs the CDN and can't reach it: start the last Store.self that passed
+// the update checks, or on a first launch without a connection the Store build inside this pkg (it is as
+// trusted as this loader). The Store shows its saved catalog and says it is offline.
+static bool prepare_offline_start(void)
+{
+	logshit("[STORE_GL_Loader:%s:%i] ----- CDN unreachable, starting offline ---\n", __FUNCTION__, __LINE__);
+	sceMsgDialogTerminate();
+	if (if_exists("/data/self/Store.self"))
+		return true;
+	mkdir("/data/self", 0777);
+	if (if_exists(PKG_ELF) && copyFile(PKG_ELF, "/data/self/Store.self") == 0) {
+		logshit("[STORE_GL_Loader:%s:%i] ----- No Store on the console yet: using the pkg's build ---\n", __FUNCTION__, __LINE__);
+		return true;
+	}
+	logshit("[STORE_GL_Loader:%s:%i] ----- Offline start failed: no Store build available ---\n", __FUNCTION__, __LINE__);
+	return false;
+}
 
 bool update_version_by_hash(char* path)
 {
@@ -354,9 +373,23 @@ void loader_rooted(){
 
 		logshit("[STORE_GL_Loader:%s:%i] ----- CDN Url = %s ---\n", __FUNCTION__, __LINE__, config.opt[CDN_URL]);
 
+#ifdef SKIP_CDN_UPDATE
+		// test build (make SKIP_UPDATE=1): run the homebrew.elf packed in this pkg, no CDN update or RSA check
+		logshit("[STORE_GL_Loader:%s:%i] ----- TEST BUILD: skipping the CDN update, running the pkg's homebrew.elf ---\n", __FUNCTION__, __LINE__);
+		mkdir("/data/self", 0777);
+		unlink("/data/self/eboot.bin");
+		if (copyFile(PKG_ELF, "/data/self/Store.self") == 0)
+			return;
+		logshit("[STORE_GL_Loader:%s:%i] ----- TEST BUILD: could not copy the pkg's homebrew.elf ---\n", __FUNCTION__, __LINE__);
+		goto err;
+#endif
+
 		ret = pingtest(config.opt[CDN_URL]);
-		if (ret != 0)
+		if (ret != 0) {
+			if (prepare_offline_start())
+				return;
 			msgok("%s: %s\n",getLangSTR(PING_FAILED), curl_easy_strerror(ret));
+		}
 		else if (ret == 0)
 		{
 			logshit("[STORE_GL_Loader:%s:%i] ----- Ping Successfully ---\n", __FUNCTION__, __LINE__);
@@ -412,6 +445,11 @@ void loader_rooted(){
 
 							   logshit("VerifyRSA from PRX return %x\n", ret);
 							}
+							else if (prepare_offline_start()) {
+								// the connection dropped before the signature arrived: run the last verified copy
+								unlink("/user/app/NPXS39041/local.md5"); // so the next online start checks again
+								return;
+							}
 							else {
 								msgok("%s\n\n %s", getLangSTR(LOADER_FATAL),getLangSTR(SECURE_FAIL));
 								goto exit_sec;
@@ -423,6 +461,8 @@ void loader_rooted(){
 						else
 						   return;
 					}
+					else if (prepare_offline_start())
+						return; // the update download failed: keep running the copy already on the console
 					else
 						msgok(getLangSTR(REINSTALL_PKG));
 
@@ -430,7 +470,9 @@ void loader_rooted(){
 				else
 					logshit("[STORE_GL_Loader:%s:%i] -----  RSA Function is NULL! and could not be resolved  -----\n", __FUNCTION__, __LINE__);
 			}
-			else 
+			else if (prepare_offline_start())
+				return;
+			else
 				goto err;
 	} // else if (ret == 0)
 	else

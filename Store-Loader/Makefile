@@ -34,6 +34,18 @@ LDFLAGS     := -m elf_x86_64 -pie --script $(TOOLCHAIN)/link.x --eh-frame-hdr -L
 # Create the intermediate directory incase it doesn't already exist.
 _unused     := $(shell mkdir -p $(INTDIR))
 
+# Test builds: `make SKIP_UPDATE=1` runs the pkg's own homebrew.elf and never contacts the CDN updater.
+# The flavour is stamped so switching it rebuilds main.o.
+ifeq ($(SKIP_UPDATE),1)
+CFLAGS      += -DSKIP_CDN_UPDATE
+FLAVOR      := skip-update
+else
+FLAVOR      := release
+endif
+_flavor     := $(shell [ "$$(cat $(INTDIR)/.flavor 2>/dev/null)" = "$(FLAVOR)" ] || echo $(FLAVOR) > $(INTDIR)/.flavor)
+$(INTDIR)/main.o: $(INTDIR)/.flavor
+.DEFAULT_GOAL := all
+
 # Check for linux vs macOS and account for clang/ld path
 UNAME_S     := $(shell uname -s)
 

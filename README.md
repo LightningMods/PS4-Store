@@ -2,6 +2,7 @@
 
 
 ## Lead Developer (besides the obv)
+- [SkidGFX](https://github.com/skidgfx)
 - [MZ](https://twitter.com/Masterzorag)
 
 
@@ -68,16 +69,6 @@ restart is required for changes made to the database (for now)
 - PKG Download folder `/user/app/NPXS39041/downloads` (download folder is cleared every app launch, not yet installed pkgs are there)
 - Store log is at `/user/app/NPXS39041/logs/store.log`
 
-## How does the Update section decide if a app has a update?
-
-| App Type          | MD5 Hash   | SFO version | No update check|
-|-------------------|------------|------------|------------|
-| Media             |            |            |     X       |
-| Other, DLC, Theme |            |  X         |            |
-| Plugins, anything else          | X          |            |            |
-| HB Game, Utility, Emus under 300MBs | X          |            |            |
-| ANY HB Game, Utility, Emus over 300MBs| | X     |      |           |
-
 ## Languages
 
 - The Store's Langs. repo is [HERE](https://github.com/LightningMods/Store-Languages)
@@ -93,10 +84,7 @@ Invite: https://discord.gg/GvzDdx9GTc
 
 We accept the following methods
 
-- [Ko-fi](https://ko-fi.com/lightningmods)
-- BTC: bc1qgclk220glhffjkgraju7d8xjlf7teks3cnwuu9
-
-if you donate and dont want to the message anymore created this folder after donating ``
+- [GitHub Sponsers](https://github.com/sponsors/LightningMods)
 
 ## Credits
 

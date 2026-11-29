@@ -180,6 +180,9 @@ int pingtest(const char* server)
        curl_easy_setopt(curl, CURLOPT_URL, &tmp[0]);
        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 0L);
        curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
+       // Without these a stalled connection leaves the loader on a black screen indefinitely
+       curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+       curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
 	   sprintf(&tmp[0], USER_AGENT"-0x%x", SysctlByName_get_sdk_version());
        logshit("[StoreCore][HTTP] User Agent set to %s\n", &tmp[0]);
        curl_easy_setopt(curl, CURLOPT_USERAGENT, &tmp[0]);
@@ -295,6 +298,9 @@ long download_file(const char* src, const char* dst)
 		curl_easy_setopt(curl, CURLOPT_SSLVERSION, CURL_SSLVERSION_TLSv1_2);
 		// Set timeout for the connection to build
 		curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
+		// Give up on a transfer that stalls (under 1 byte/s for 30s)
+		curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
+		curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
 		// Follow redirects (?)
 		curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
 		// The function that will be used to write the data 

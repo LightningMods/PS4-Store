@@ -1,0 +1,33 @@
+# Desktop preview build of the Store UI (macOS / Linux): SDL2 + OpenGL 2.1, same code as the console.
+#   make -f Makefile.desktop && STORE_DB=/path/to/store.db ./build-desktop/store
+CC      ?= cc
+OUT     := build-desktop
+SRCS    := $(filter-out src/platform_ps4.c,$(wildcard src/*.c))
+OBJS    := $(patsubst src/%.c,$(OUT)/%.o,$(SRCS))
+CFLAGS  += -std=c11 -D_DEFAULT_SOURCE -D_DARWIN_C_SOURCE -O2 -g -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers \
+           -Iinclude -isystem vendor $(shell sdl2-config --cflags)
+LDLIBS  += $(shell sdl2-config --libs) -lcurl -lsqlite3 -lm -lpthread
+ifeq ($(shell uname -s),Darwin)
+LDLIBS  += -framework OpenGL
+else
+LDLIBS  += -lGL
+endif
+
+all: $(OUT)/store $(OUT)/assets
+
+$(OUT)/store: $(OBJS)
+	$(CC) -o $@ $^ $(LDLIBS)
+
+$(OUT)/%.o: src/%.c $(wildcard include/*.h) | $(OUT)
+	$(CC) $(CFLAGS) -c -o $@ $<
+
+$(OUT):
+	mkdir -p $@
+
+$(OUT)/assets: | $(OUT)
+	ln -sfn ../assets $@
+
+clean:
+	rm -rf $(OUT)
+
+.PHONY: all clean

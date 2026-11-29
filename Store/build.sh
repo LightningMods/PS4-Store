@@ -1,1 +1,0 @@
-cd ../Store-Loader/ && make clean && make -j8 && make oelf && make eboot && cd ../Store/ && make clean && make -j8 
